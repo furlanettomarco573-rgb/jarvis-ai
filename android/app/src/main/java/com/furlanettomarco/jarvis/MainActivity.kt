@@ -131,7 +131,7 @@ private class JarvisViewModel(private val appContext: android.content.Context) :
 
     private suspend fun initializeModelInternal() {
         _modelStatus.value = ModelStatus.LOADING
-        engine.initialize()
+        engine.initialize(_messages.value)
         _modelStatus.value = ModelStatus.READY
     }
 

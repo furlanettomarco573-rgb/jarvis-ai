@@ -61,7 +61,7 @@ class LocalAiEngine(private val context: Context) : AutoCloseable {
         modelFile
     }
 
-    suspend fun initialize() = withContext(Dispatchers.Default) {
+    suspend fun initialize(history: List<ChatMessage> = emptyList()) = withContext(Dispatchers.Default) {
         check(hasUsableModel()) { "Importa prima un modello .litertlm." }
         closeRuntimeOnly()
         val config = EngineConfig(
@@ -73,10 +73,18 @@ class LocalAiEngine(private val context: Context) : AutoCloseable {
         newEngine.initialize()
         engine = newEngine
         conversation = newEngine.createConversation(
-            ConversationConfig(systemInstruction = Contents.of(
-                "Sei Jarvis, un assistente personale locale. Rispondi in italiano in modo utile e conciso. " +
-                    "Considera il contesto della conversazione e non dichiarare di avere accesso a Internet."
-            ))
+            ConversationConfig(
+                systemInstruction = Contents.of(
+                    "Sei Jarvis, un assistente personale locale. Rispondi in italiano in modo utile e conciso. " +
+                        "Considera il contesto della conversazione e non dichiarare di avere accesso a Internet."
+                ),
+                initialMessages = history.takeLast(20).map { message ->
+                    when (message.author) {
+                        ChatMessage.Author.USER -> com.google.ai.edge.litertlm.Message.user(message.text)
+                        ChatMessage.Author.JARVIS -> com.google.ai.edge.litertlm.Message.model(message.text)
+                    }
+                }
+            )
         )
     }
 
